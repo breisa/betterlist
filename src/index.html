@@ -517,6 +517,16 @@
         <span id="clear-all-label">Clear all items</span>
       </button>
       <div class="menu-divider"></div>
+      <button class="menu-item" id="export-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span id="export-label">Export list</span>
+      </button>
+      <div class="menu-divider"></div>
+      <button class="menu-item" id="import-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 10 12 15 7 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="import-label">Import list</span>
+      </button>
+      <div class="menu-divider"></div>
       <button class="menu-item" id="lang-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
         <span id="lang-label">Language</span>
@@ -795,6 +805,8 @@
     document.getElementById('clear-checked-btn').title = t('clearCheckedTitle');
     document.getElementById('menu-btn').title = t('menuTitle');
     document.getElementById('clear-all-label').textContent = t('clearAll');
+    document.getElementById('export-label').textContent = t('exportMenuBtn');
+    document.getElementById('import-label').textContent = t('importMenuBtn');
     document.getElementById('lang-label').textContent = t('langMenuBtn');
     document.getElementById('about-label').textContent = t('aboutMenuBtn');
   }
@@ -1053,6 +1065,87 @@
     dropdown.classList.remove('open');
     document.getElementById('about-modal').style.display = 'flex';
   });
+
+  document.getElementById('export-btn').addEventListener('click', () => {
+    dropdown.classList.remove('open');
+    exportList();
+  });
+
+  document.getElementById('import-btn').addEventListener('click', () => {
+    dropdown.classList.remove('open');
+    importList();
+  });
+
+  function exportList() {
+    const data = {
+      version: 1,
+      listName: state.listName,
+      sortChecked: state.sortChecked,
+      items: state.items.map(it => ({ id: it.id, text: it.text, checked: !!it.checked }))
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    if (window.webxdc && window.webxdc.sendToChat) {
+      window.webxdc.sendToChat({
+        file: { name: 'betterlist.json', blob: blob },
+        text: t('exportDone')
+      }).catch(err => console.error('sendToChat failed:', err));
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'betterlist.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast(t('exportDone'));
+    }
+  }
+
+  function pickImportFile() {
+    if (window.webxdc && window.webxdc.importFiles) {
+      return window.webxdc.importFiles({
+        extensions: ['.json'],
+        mimeTypes: ['application/json']
+      }).then(files => (files && files.length ? files[0] : null));
+    }
+    return new Promise(resolve => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.onchange = () => resolve(input.files && input.files[0] ? input.files[0] : null);
+      input.click();
+    });
+  }
+
+  function importList() {
+    pickImportFile().then(file => {
+      if (!file) return;
+      return file.text().then(txt => {
+        const data = JSON.parse(txt);
+        if (typeof data !== 'object' || data === null || !Array.isArray(data.items)) {
+          throw new Error('invalid shape');
+        }
+        if (!confirm(t('importConfirm'))) return;
+        sendOp({ id: uid(), type: 'clear-all' });
+        if (typeof data.sortChecked === 'boolean' && data.sortChecked !== state.sortChecked) {
+          sendOp({ id: uid(), type: 'sort-toggle', value: data.sortChecked });
+        }
+        if (typeof data.listName === 'string' && data.listName.trim() && data.listName !== state.listName) {
+          sendOp({ id: uid(), type: 'rename', name: data.listName.trim() });
+        }
+        data.items.forEach(it => {
+          if (it && typeof it.id === 'string' && typeof it.text === 'string' &&
+              !state.items.find(x => x.id === it.id)) {
+            sendOp({ id: uid(), type: 'add', item: { id: it.id, text: it.text, checked: !!it.checked } });
+          }
+        });
+        showToast(t('importDone'));
+      });
+    }).catch(err => {
+      console.error('Import failed:', err);
+      showToast(t('importError'));
+    });
+  }
 
   const aboutModal = document.getElementById('about-modal');
   aboutModal.addEventListener('click', e => { if (e.target === aboutModal) aboutModal.style.display = 'none'; });
