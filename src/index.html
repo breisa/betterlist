@@ -304,6 +304,13 @@
       .delete-btn { opacity: 0.4; }
     }
 
+    /* disable reorder handles while filtering/searching */
+    #item-list.searching .drag-handle {
+      opacity: 0.25;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
     /* ── Section divider ── */
     .section-divider {
       display: flex;
@@ -600,6 +607,7 @@
     sortChecked: false,
     listName: t('defaultListName')
   };
+  let searchQuery = '';
   const seenOps = new Set();
   let isReady = false;
   const selfAddr = (window.webxdc && window.webxdc.selfAddr) || 'local';
@@ -622,6 +630,14 @@
       return `<span class="item-amount">${escapeHtml(match[1])}</span>${escapeHtml(text.slice(match[1].length))}`;
     }
     return escapeHtml(text);
+  }
+
+  function normalizeSearch(s) {
+    return s.toLowerCase().replace(/\s+/g, '');
+  }
+
+  function itemMatchesSearch(item) {
+    return normalizeSearch(item.text).includes(normalizeSearch(searchQuery));
   }
 
   function launchConfetti() {
@@ -747,12 +763,57 @@
     }
   }
 
-  function getDisplayItems() {
+  function getBaseDisplayItems() {
     if (!state.sortChecked) return [...state.items];
     return [
       ...state.items.filter(i => !i.checked),
       ...state.items.filter(i => i.checked)
     ];
+  }
+
+  function getDisplaySegments() {
+    const base = getBaseDisplayItems();
+    const q = searchQuery.trim();
+    if (!q) return baseSegments(base);
+
+    const matches = base.filter(itemMatchesSearch);
+    if (matches.length === 0) return baseSegments(base);
+
+    const rest = base.filter(i => !itemMatchesSearch(i));
+    if (rest.length === 0) return [{ label: null, items: matches }];
+
+    const segments = [{ label: null, items: matches }];
+    if (!state.sortChecked) {
+      segments.push({ label: t('searchOtherSection'), items: rest });
+      return segments;
+    }
+
+    const restUnchecked = rest.filter(i => !i.checked);
+    const restChecked = rest.filter(i => i.checked);
+    if (restUnchecked.length > 0) {
+      segments.push({ label: t('searchUncheckedSection'), items: restUnchecked });
+    }
+    if (restChecked.length > 0) {
+      const label = restUnchecked.length === 0 ? t('searchOtherSection') : t('checkedSection');
+      segments.push({ label: label, items: restChecked });
+    }
+    return segments;
+  }
+
+  function baseSegments(base) {
+    if (!state.sortChecked) return [{ label: null, items: base }];
+    const uncheckedCount = base.filter(i => !i.checked).length;
+    if (uncheckedCount === 0 || uncheckedCount === base.length) {
+      return [{ label: null, items: base }];
+    }
+    return [
+      { label: null, items: base.slice(0, uncheckedCount) },
+      { label: t('checkedSection'), items: base.slice(uncheckedCount) }
+    ];
+  }
+
+  function getDisplayItems() {
+    return getDisplaySegments().reduce((acc, seg) => acc.concat(seg.items), []);
   }
 
   function scrollToBottom() {
@@ -816,7 +877,8 @@
 
     const list = document.getElementById('item-list');
     const sortBtn = document.getElementById('sort-toggle-btn');
-    const display = getDisplayItems();
+    const segments = getDisplaySegments();
+    const display = segments.reduce((acc, seg) => acc.concat(seg.items), []);
 
     // Update list name unless the user is currently editing it
     const nameInput = document.getElementById('list-name-input');
@@ -825,6 +887,7 @@
     }
 
     if (sortBtn) sortBtn.classList.toggle('active', state.sortChecked);
+    list.classList.toggle('searching', searchQuery.trim().length > 0);
 
     if (display.length === 0) {
       list.innerHTML = `
@@ -839,43 +902,39 @@
       return;
     }
 
-    let dividerIdx = -1;
-    if (state.sortChecked) {
-      const uncheckedCount = display.filter(i => !i.checked).length;
-      if (uncheckedCount > 0 && uncheckedCount < display.length) dividerIdx = uncheckedCount;
-    }
-
     list.innerHTML = '';
-    display.forEach((item, idx) => {
-      if (idx === dividerIdx) {
+    segments.forEach(segment => {
+      if (segment.label && segment.items.length > 0) {
         const div = document.createElement('div');
         div.className = 'section-divider';
-        div.textContent = t('checkedSection');
+        div.textContent = segment.label;
         list.appendChild(div);
       }
 
-      const el = document.createElement('div');
-      el.className = 'item' + (item.checked ? ' checked' : '');
-      el.dataset.id = item.id;
-      el.innerHTML = `
-        <div class="drag-handle" title="${escapeHtml(t('dragHandle'))}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="9" cy="6" r="1.2" fill="currentColor" stroke="none"/>
-            <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-            <circle cx="9" cy="18" r="1.2" fill="currentColor" stroke="none"/>
-            <circle cx="15" cy="6" r="1.2" fill="currentColor" stroke="none"/>
-            <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-            <circle cx="15" cy="18" r="1.2" fill="currentColor" stroke="none"/>
-          </svg>
-        </div>
-        <div class="checkbox" data-check="${item.id}">
-          ${item.checked ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>` : ''}
-        </div>
-        <div class="item-text" data-text="${item.id}">${formatItemText(item.text, item.checked)}</div>
-        <button class="delete-btn" data-del="${item.id}" title="${escapeHtml(t('deleteItem'))}">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>`;
-      list.appendChild(el);
+      segment.items.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'item' + (item.checked ? ' checked' : '');
+        el.dataset.id = item.id;
+        el.innerHTML = `
+          <div class="drag-handle" title="${escapeHtml(t('dragHandle'))}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="9" cy="6" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="9" cy="18" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="15" cy="6" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+              <circle cx="15" cy="18" r="1.2" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div class="checkbox" data-check="${item.id}">
+            ${item.checked ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>` : ''}
+          </div>
+          <div class="item-text" data-text="${item.id}">${formatItemText(item.text, item.checked)}</div>
+          <button class="delete-btn" data-del="${item.id}" title="${escapeHtml(t('deleteItem'))}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>`;
+        list.appendChild(el);
+      });
     });
 
     list.querySelectorAll('[data-check]').forEach(el => {
@@ -1012,11 +1071,16 @@
   document.getElementById('new-item-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') addItem();
   });
+  document.getElementById('new-item-input').addEventListener('input', e => {
+    searchQuery = e.target.value;
+    render();
+  });
 
   function addItem() {
     const input = document.getElementById('new-item-input');
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
+    searchQuery = '';
     sendOp({ id: uid(), type: 'add', item: { id: uid(), text, checked: false } });
     input.value = '';
     input.focus();
