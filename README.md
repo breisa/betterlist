@@ -6,6 +6,7 @@ A collaborative [Webxdc](https://webxdc.org/) list app for tasks, groceries and 
 ### Features
 * Collaborative, end-to-end encrypted list editing in Webxdc-compatible messengers like [Delta Chat](https://delta.chat/)
 * Convenience features like removal of all checked items, sorting by checked/unchecked and search
+* Tags to see who added what
 * Import/export of the data
 * Localized in 11 languages
 
@@ -14,3 +15,4 @@ A collaborative [Webxdc](https://webxdc.org/) list app for tasks, groceries and 
 
 ### Built with AI
 Vibe-coded as an experiment, as current LLMs seem to excel at creating single-page web apps that run in a sandboxed environment.
+The experiment worked surprisingly well, quickly yielding the 'better list' I was looking for. It has since evolved into the app you see here and on the [Webxdc store](https://webxdc.org/#breisa-betterlist).
