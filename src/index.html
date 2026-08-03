@@ -640,7 +640,7 @@
   <div class="modal-sheet">
     <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
     <div class="modal-title-row">
-      <div class="modal-title">About</div>
+      <div class="modal-title" id="about-modal-title">About</div>
     </div>
     <div class="modal-scroll-body">
       <div class="about-body">
@@ -975,6 +975,7 @@
         : '';
     }
     document.getElementById('about-label').textContent = t('aboutMenuBtn');
+    document.getElementById('about-modal-title').textContent = t('aboutMenuBtn');
   }
 
   function render() {
