@@ -696,15 +696,20 @@
       });
     }
     let animId;
-    function draw() {
+    let last = null;
+    function draw(now) {
+      if (last === null) last = now;
+      let dt = (now - last) / (1000 / 60) * 1.4;
+      last = now;
+      if (dt > 3) dt = 3;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       let active = false;
       particles.forEach(p => {
-        p.x += p.vx;
-        p.vy += p.gravity;
-        p.y += p.vy;
-        p.rotation += p.rotSpeed;
-        p.opacity -= p.decay;
+        p.x += p.vx * dt;
+        p.vy += p.gravity * dt;
+        p.y += p.vy * dt;
+        p.rotation += p.rotSpeed * dt;
+        p.opacity -= p.decay * dt;
         if (p.opacity > 0) {
           active = true;
           ctx.save();
@@ -719,7 +724,7 @@
       if (active) animId = requestAnimationFrame(draw);
       else { ctx.clearRect(0, 0, canvas.width, canvas.height); cancelAnimationFrame(animId); }
     }
-    draw();
+    animId = requestAnimationFrame(draw);
   }
 
   function applyOp(op) {
