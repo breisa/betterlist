@@ -244,11 +244,18 @@
       transition: background var(--transition), border-color var(--transition);
     }
     .checkbox:hover { border-color: var(--accent); }
-    .item.checked .checkbox {
+    .checkbox.checked, .item.checked .checkbox {
       background: var(--check-bg);
       border-color: var(--check-bg);
     }
 
+    .item-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .item-text {
       flex: 1;
       font-size: 15px;
@@ -263,6 +270,17 @@
     .item.checked .item-text {
       color: var(--text-checked);
       text-decoration: line-through;
+    }
+
+    .creator-chip {
+      background: var(--surface2);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .item-amount {
@@ -472,6 +490,23 @@
     .lang-option:hover { background: var(--surface2); }
     .lang-option .lang-check { color: var(--accent); font-weight: 700; }
 
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 13px 20px;
+      font-size: 16px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background var(--transition);
+    }
+    .setting-row:hover { background: var(--surface2); }
+
     /* ── About sheet ── */
     .about-body {
       padding: 4px 20px 8px;
@@ -566,6 +601,11 @@
         <span id="lang-label">Language</span>
       </button>
       <div class="menu-divider"></div>
+      <button class="menu-item" id="settings-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span id="settings-label">Settings</span>
+      </button>
+      <div class="menu-divider"></div>
       <button class="menu-item" id="about-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         <span id="about-label">About</span>
@@ -612,6 +652,21 @@
   </div>
 </div>
 
+<div id="settings-modal" class="modal-overlay" style="display:none">
+  <div class="modal-sheet">
+    <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
+    <div class="modal-title-row">
+      <div class="modal-title" id="settings-modal-title">Settings</div>
+    </div>
+    <div class="modal-scroll-body">
+      <button class="setting-row" id="show-creators-row">
+        <span id="show-creators-label">Show item creators</span>
+        <span class="checkbox" id="show-creators-check"></span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 <canvas id="confetti-canvas"></canvas>
 
@@ -638,6 +693,7 @@
   const state = {
     items: [],
     sortChecked: false,
+    showCreators: false,
     listName: t('defaultListName')
   };
   let searchQuery = '';
@@ -769,6 +825,7 @@
       case 'clear-checked': state.items = state.items.filter(i => !i.checked); break;
       case 'clear-all':     state.items = []; break;
       case 'sort-toggle':   state.sortChecked = op.value; break;
+      case 'setting':       if (op.key in state) state[op.key] = op.value; break;
       case 'rename':        state.listName = op.name; break;
     }
   }
@@ -907,6 +964,16 @@
     document.getElementById('export-label').textContent = t('exportMenuBtn');
     document.getElementById('import-label').textContent = t('importMenuBtn');
     document.getElementById('lang-label').textContent = t('langMenuBtn');
+    document.getElementById('settings-label').textContent = t('settingsMenuBtn');
+    document.getElementById('settings-modal-title').textContent = t('settingsMenuBtn');
+    document.getElementById('show-creators-label').textContent = t('showCreators');
+    const showCheck = document.getElementById('show-creators-check');
+    if (showCheck) {
+      showCheck.classList.toggle('checked', !!state.showCreators);
+      showCheck.innerHTML = state.showCreators
+        ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>`
+        : '';
+    }
     document.getElementById('about-label').textContent = t('aboutMenuBtn');
   }
 
@@ -967,7 +1034,10 @@
           <div class="checkbox" data-check="${item.id}">
             ${item.checked ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>` : ''}
           </div>
-          <div class="item-text" data-text="${item.id}">${formatItemText(item.text, item.checked)}</div>
+          <div class="item-main">
+            <div class="item-text" data-text="${item.id}">${formatItemText(item.text, item.checked)}</div>
+            ${state.showCreators ? `<span class="creator-chip">${escapeHtml(item.creator || '?')}</span>` : ''}
+          </div>
           <button class="delete-btn" data-del="${item.id}" title="${escapeHtml(t('deleteItem'))}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>`;
@@ -1119,7 +1189,8 @@
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
     searchQuery = '';
-    sendOp({ id: uid(), type: 'add', item: { id: uid(), text, checked: false } });
+    const selfName = (window.webxdc && window.webxdc.selfName) || 'User';
+    sendOp({ id: uid(), type: 'add', item: { id: uid(), text, checked: false, creator: selfName } });
     input.value = '';
     input.focus();
     scrollToBottom();
@@ -1163,6 +1234,11 @@
     openLangModal();
   });
 
+  document.getElementById('settings-btn').addEventListener('click', () => {
+    dropdown.classList.remove('open');
+    openSettingsModal();
+  });
+
   document.getElementById('about-btn').addEventListener('click', () => {
     dropdown.classList.remove('open');
     aboutSheet.open();
@@ -1183,7 +1259,8 @@
       version: 1,
       listName: state.listName,
       sortChecked: state.sortChecked,
-      items: state.items.map(it => ({ id: it.id, text: it.text, checked: !!it.checked }))
+      showCreators: state.showCreators,
+      items: state.items.map(it => ({ id: it.id, text: it.text, checked: !!it.checked, ...(it.creator ? { creator: it.creator } : {}) }))
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     if (window.webxdc && window.webxdc.sendToChat) {
@@ -1232,13 +1309,19 @@
         if (typeof data.sortChecked === 'boolean' && data.sortChecked !== state.sortChecked) {
           sendOp({ id: uid(), type: 'sort-toggle', value: data.sortChecked });
         }
+        if (typeof data.showCreators === 'boolean' && data.showCreators !== state.showCreators) {
+          sendOp({ id: uid(), type: 'setting', key: 'showCreators', value: data.showCreators });
+        }
         if (typeof data.listName === 'string' && data.listName.trim() && data.listName !== state.listName) {
           sendOp({ id: uid(), type: 'rename', name: data.listName.trim() });
         }
         data.items.forEach(it => {
           if (it && typeof it.id === 'string' && typeof it.text === 'string' &&
               !state.items.find(x => x.id === it.id)) {
-            sendOp({ id: uid(), type: 'add', item: { id: it.id, text: it.text, checked: !!it.checked } });
+            sendOp({ id: uid(), type: 'add', item: {
+              id: it.id, text: it.text, checked: !!it.checked,
+              ...(typeof it.creator === 'string' && it.creator ? { creator: it.creator } : {})
+            } });
           }
         });
         showToast(t('importDone'));
@@ -1353,6 +1436,17 @@
     langSheet.open();
   }
   langModal.addEventListener('click', e => { if (e.target === langModal) langSheet.close(); });
+
+  const settingsModal = document.getElementById('settings-modal');
+  const settingsSheet = setupSheet(settingsModal);
+  function openSettingsModal() {
+    settingsSheet.open();
+  }
+  settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsSheet.close(); });
+
+  document.getElementById('show-creators-row').addEventListener('click', () => {
+    sendOp({ id: uid(), type: 'setting', key: 'showCreators', value: !state.showCreators });
+  });
 
   // ──────────────────────────────────────────────
   //  Toast
