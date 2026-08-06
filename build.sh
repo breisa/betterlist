@@ -20,3 +20,6 @@ printf '// generated during build\nconst APP_VERSION = %s;\n' "${APP_VERSION@Q}"
 
 zip -9 -j -q "$OUT" "${FILES[@]}"
 rm -f "$VERSION_FILE"
+
+SIZE=$(du -h "$OUT" | cut -f1)
+echo "Built $OUT (${SIZE}, version $APP_VERSION)"
