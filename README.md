@@ -7,6 +7,7 @@ A collaborative [Webxdc](https://webxdc.org/) list app for tasks, groceries and 
 * Collaborative, end-to-end encrypted list editing in Webxdc-compatible messengers like [Delta Chat](https://delta.chat/)
 * Convenience features like removal of all checked items, sorting by checked/unchecked and search
 * Tags to see who added what
+* Sublists to keep things sorted
 * Import/export of the data
 * Localized in 11 languages
 
