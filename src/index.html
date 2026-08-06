@@ -506,6 +506,11 @@
       transition: background var(--transition);
     }
     .setting-row:hover { background: var(--surface2); }
+    .setting-value {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 14px;
+    }
 
     /* ── About sheet ── */
     .about-body {
@@ -596,11 +601,6 @@
         <span id="import-label">Import list</span>
       </button>
       <div class="menu-divider"></div>
-      <button class="menu-item" id="lang-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
-        <span id="lang-label">Language</span>
-      </button>
-      <div class="menu-divider"></div>
       <button class="menu-item" id="settings-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         <span id="settings-label">Settings</span>
@@ -662,6 +662,10 @@
       <button class="setting-row" id="show-creators-row">
         <span id="show-creators-label">Show item creators</span>
         <span class="checkbox" id="show-creators-check"></span>
+      </button>
+      <button class="setting-row" id="language-row">
+        <span id="language-label">Language</span>
+        <span class="setting-value" id="language-current"></span>
       </button>
     </div>
   </div>
@@ -963,7 +967,8 @@
     document.getElementById('clear-all-label').textContent = t('clearAll');
     document.getElementById('export-label').textContent = t('exportMenuBtn');
     document.getElementById('import-label').textContent = t('importMenuBtn');
-    document.getElementById('lang-label').textContent = t('langMenuBtn');
+    document.getElementById('language-label').textContent = t('langMenuBtn');
+    document.getElementById('language-current').textContent = LANGS[lang].nativeName;
     document.getElementById('settings-label').textContent = t('settingsMenuBtn');
     document.getElementById('settings-modal-title').textContent = t('settingsMenuBtn');
     document.getElementById('show-creators-label').textContent = t('showCreators');
@@ -1230,14 +1235,14 @@
     showToast(t('cleared'));
   });
 
-  document.getElementById('lang-btn').addEventListener('click', () => {
-    dropdown.classList.remove('open');
-    openLangModal();
-  });
-
   document.getElementById('settings-btn').addEventListener('click', () => {
     dropdown.classList.remove('open');
     openSettingsModal();
+  });
+
+  document.getElementById('language-row').addEventListener('click', () => {
+    settingsSheet.close();
+    openLangModal();
   });
 
   document.getElementById('about-btn').addEventListener('click', () => {
@@ -1430,6 +1435,7 @@
         lang = code;
         localStorage.setItem('lang', lang);
         langSheet.close();
+        settingsSheet.close();
         render();
       });
       opts.appendChild(btn);
