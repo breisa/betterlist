@@ -159,6 +159,105 @@
     .add-btn:hover { background: var(--accent-hover); }
     .add-btn:active { transform: scale(0.96); }
 
+    /* ── Sublist chips bar ── */
+    .sublist-bar {
+      padding: 12px 12px 0;
+      flex-shrink: 0;
+      display: none;
+    }
+    .sublist-bar.visible { display: block; }
+    .chip-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition);
+    }
+    .chip:hover { border-color: var(--accent); }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .chip .chip-label {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip.add-chip {
+      color: var(--text-muted);
+      padding: 6px 12px;
+    }
+    .chip.add-chip:hover { color: var(--text); border-color: var(--text-muted); }
+    .chip.drop-over {
+      box-shadow: 0 0 0 2px var(--accent);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* sheet form for creating a sublist */
+    .sub-form {
+      padding: 4px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .sub-form input {
+      background: var(--surface2);
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 16px;
+      color: var(--text);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .sub-form input:focus { border-color: var(--accent); }
+    .sub-form-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .sheet-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), transform 0.1s ease;
+    }
+    .sheet-btn:active { transform: scale(0.96); }
+    .sheet-btn.cancel {
+      background: var(--surface2);
+      color: var(--text);
+    }
+    .sheet-btn.create {
+      background: var(--accent);
+      color: #fff;
+    }
+    .sheet-btn.create:hover { background: var(--accent-hover); }
+
     /* ── List ── */
     .list-container {
       flex: 1;
@@ -219,6 +318,9 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       transform: scale(1.02) rotate(1deg);
+    }
+    .item.ghost.over-chips {
+      opacity: 0.3;
     }
 
     .drag-handle {
@@ -281,6 +383,11 @@
       font-weight: 500;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    .sublist-chip {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent);
     }
 
     .item-amount {
@@ -420,6 +527,8 @@
     }
     .menu-item:hover { background: var(--surface2); }
     .menu-item.danger { color: var(--danger); }
+    .menu-item.create { color: var(--accent); }
+    .menu-item.create:hover { background: var(--surface2); }
     .menu-item svg { flex-shrink: 0; opacity: 0.75; }
     .menu-divider { height: 1px; background: var(--border); margin: 2px 0; }
 
@@ -586,6 +695,11 @@
       </svg>
     </button>
     <div class="dropdown" id="dropdown">
+      <button class="menu-item create" id="new-sublist-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span id="new-sublist-label">New sublist</span>
+      </button>
+      <div class="menu-divider"></div>
       <button class="menu-item danger" id="clear-all-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
         <span id="clear-all-label">Clear all items</span>
@@ -620,6 +734,10 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     <span id="add-btn-text">Add</span>
   </button>
+</div>
+
+<div class="sublist-bar" id="sublist-bar">
+  <div class="chip-row" id="chip-row"></div>
 </div>
 
 <div class="list-container">
@@ -674,6 +792,24 @@
 <div id="toast"></div>
 <canvas id="confetti-canvas"></canvas>
 
+<div id="sublist-modal" class="modal-overlay" style="display:none">
+  <div class="modal-sheet">
+    <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
+    <div class="modal-title-row">
+      <div class="modal-title" id="sublist-modal-title">New sublist</div>
+    </div>
+    <div class="modal-scroll-body">
+      <div class="sub-form">
+        <input type="text" id="sublist-name-input" placeholder="Sublist name" maxlength="50" autocomplete="off">
+        <div class="sub-form-actions">
+          <button class="sheet-btn cancel" id="sublist-cancel-btn">Cancel</button>
+          <button class="sheet-btn create" id="sublist-create-btn">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 (function() {
   // ──────────────────────────────────────────────
@@ -696,11 +832,13 @@
 
   const state = {
     items: [],
+    sublists: [],
     sortChecked: false,
     showCreators: false,
     listName: t('defaultListName')
   };
   let searchQuery = '';
+  let currentSublist = null;  // null === 'All'
   const seenOps = new Set();
   let isReady = false;
   const selfAddr = (window.webxdc && window.webxdc.selfAddr) || 'local';
@@ -723,6 +861,14 @@
       return `<span class="item-amount">${escapeHtml(match[1])}</span>${escapeHtml(text.slice(match[1].length))}`;
     }
     return escapeHtml(text);
+  }
+
+  function sublistBadge(item) {
+    if (currentSublist !== null) return '';
+    if (state.sublists.length === 0 || !item.sublist) return '';
+    const s = state.sublists.find(x => x.id === item.sublist);
+    if (!s) return '';
+    return `<span class="creator-chip sublist-chip">${escapeHtml(s.name)}</span>`;
   }
 
   function normalizeSearch(s) {
@@ -829,8 +975,24 @@
         state.items = reordered;
         break;
       }
-      case 'clear-checked': state.items = state.items.filter(i => !i.checked); break;
+      case 'clear-checked': {
+        const sid = op.sublistId || null;
+        state.items = state.items.filter(i => !(i.checked && (sid === null || i.sublist === sid)));
+        break;
+      }
       case 'clear-all':     state.items = []; break;
+      case 'create-sublist': {
+        if (op.sublist && op.sublist.id && !state.sublists.find(s => s.id === op.sublist.id)) {
+          state.sublists.push({ id: op.sublist.id, name: op.sublist.name });
+        }
+        break;
+      }
+      case 'set-item-sublist': {
+        const it = state.items.find(i => i.id === op.itemId);
+        if (it) it.sublist = op.sublistId || undefined;
+        break;
+      }
+      case 'clear-sublists': state.sublists = []; currentSublist = null; break;
       case 'sort-toggle':   state.sortChecked = op.value; break;
       case 'setting':       if (op.key in state) state[op.key] = op.value; break;
       case 'rename':        state.listName = op.name; break;
@@ -853,6 +1015,12 @@
       case 'clear-all':     infoMsg = L.info_clearAll(selfName, listName); break;
       case 'rename':        infoMsg = L.info_rename(selfName, listName); break;
       case 'edit':          infoMsg = L.info_edit(selfName, listName); break;
+      case 'create-sublist': infoMsg = L.info_createSublist(selfName, listName, op.sublist.name); break;
+      case 'set-item-sublist': {
+        const sub = state.sublists.find(s => s.id === op.sublistId);
+        infoMsg = L.info_setSublist(selfName, listName, sub ? sub.name : t('allItems'));
+        break;
+      }
     }
 
     if (window.webxdc) {
@@ -866,10 +1034,13 @@
   }
 
   function getBaseDisplayItems() {
-    if (!state.sortChecked) return [...state.items];
+    let items = state.items;
+    const active = currentSublist != null && state.sublists.some(s => s.id === currentSublist);
+    if (active) items = state.items.filter(i => i.sublist === currentSublist);
+    if (!state.sortChecked) return [...items];
     return [
-      ...state.items.filter(i => !i.checked),
-      ...state.items.filter(i => i.checked)
+      ...items.filter(i => !i.checked),
+      ...items.filter(i => i.checked)
     ];
   }
 
@@ -984,10 +1155,49 @@
     }
     document.getElementById('about-label').textContent = t('aboutMenuBtn');
     document.getElementById('about-modal-title').textContent = t('aboutMenuBtn');
+    document.getElementById('new-sublist-label').textContent = t('createSublist');
+    document.getElementById('sublist-modal-title').textContent = t('newSublistTitle');
+    document.getElementById('sublist-name-input').placeholder = t('sublistNamePlaceholder');
+    document.getElementById('sublist-cancel-btn').textContent = t('cancelBtn');
+    document.getElementById('sublist-create-btn').textContent = t('createBtn');
+  }
+
+  function renderChips() {
+    const bar = document.getElementById('sublist-bar');
+    const row = document.getElementById('chip-row');
+    const has = state.sublists.length > 0;
+    bar.classList.toggle('visible', has);
+    row.innerHTML = '';
+    if (!has) return;
+
+    function mkChip(id, label) {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'chip' + (id === currentSublist ? ' active' : '');
+      c.dataset.sublist = id == null ? '' : id;
+      c.innerHTML = `<span class="chip-label">${escapeHtml(label)}</span>`;
+      c.addEventListener('click', () => {
+        currentSublist = id;
+        render();
+      });
+      return c;
+    }
+
+    row.appendChild(mkChip(null, t('allItems')));
+    state.sublists.forEach(s => row.appendChild(mkChip(s.id, s.name)));
+
+    const addChip = document.createElement('button');
+    addChip.type = 'button';
+    addChip.className = 'chip add-chip';
+    addChip.title = t('createSublist');
+    addChip.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+    addChip.addEventListener('click', () => openSublistModal());
+    row.appendChild(addChip);
   }
 
   function render() {
     renderTexts();
+    renderChips();
 
     const list = document.getElementById('item-list');
     const sortBtn = document.getElementById('sort-toggle-btn');
@@ -1045,6 +1255,7 @@
           </div>
           <div class="item-main">
             <div class="item-text" data-text="${item.id}">${formatItemText(item.text, item.checked)}</div>
+            ${sublistBadge(item)}
             ${state.showCreators ? `<span class="creator-chip">${escapeHtml(item.creator || '?')}</span>` : ''}
           </div>
           <button class="delete-btn" data-del="${item.id}" title="${escapeHtml(t('deleteItem'))}">
@@ -1117,6 +1328,7 @@
   // ──────────────────────────────────────────────
   function initDragDrop() {
     const list = document.getElementById('item-list');
+    const chipRow = document.getElementById('chip-row');
     let ghost = null, offsetY = 0, dragSourceId = null;
 
     list.querySelectorAll('.drag-handle').forEach(handle => {
@@ -1156,6 +1368,25 @@
       }
       list.querySelectorAll('.item').forEach(el => el.classList.remove('drag-over'));
       if (target) target.classList.add('drag-over');
+
+      // chips: highlight intended drop target, auto-scroll the row to reveal all chips
+      let chip = null;
+      for (const el of chipRow.querySelectorAll('.chip:not(.add-chip)')) {
+        const r = el.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { chip = el; break; }
+      }
+      chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
+      if (chip) chip.classList.add('drop-over');
+
+      const rowRect = chipRow.getBoundingClientRect();
+      const barRect = document.getElementById('sublist-bar').getBoundingClientRect();
+      const overChips = barRect.height > 0 && e.clientY >= barRect.top && e.clientY <= barRect.bottom;
+      ghost.classList.toggle('over-chips', overChips);
+      if (e.clientY >= rowRect.top && e.clientY <= rowRect.bottom) {
+        const margin = 40;
+        if (e.clientX < rowRect.left + margin) chipRow.scrollLeft -= 12;
+        else if (e.clientX > rowRect.right - margin) chipRow.scrollLeft += 12;
+      }
     }
 
     function onUp() {
@@ -1163,8 +1394,21 @@
       document.removeEventListener('pointerup', onUp);
       if (ghost) { ghost.remove(); ghost = null; }
 
+      const chip = chipRow.querySelector('.chip.drop-over');
       const target = list.querySelector('.item.drag-over');
       list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
+      chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
+
+      // dropped on a sublist chip -> move item to that sublist (current view unchanged)
+      if (chip) {
+        const item = state.items.find(i => i.id === dragSourceId);
+        const toSublist = chip.dataset.sublist || null;
+        if (item && (item.sublist || null) !== toSublist) {
+          sendOp({ id: uid(), type: 'set-item-sublist', itemId: dragSourceId, sublistId: toSublist });
+        }
+        dragSourceId = null;
+        return;
+      }
 
       if (target && target.dataset.id !== dragSourceId) {
         const display = getDisplayItems();
@@ -1199,7 +1443,9 @@
     if (!text) { input.focus(); return; }
     searchQuery = '';
     const selfName = (window.webxdc && window.webxdc.selfName) || 'User';
-    sendOp({ id: uid(), type: 'add', item: { id: uid(), text, checked: false, creator: selfName } });
+    const item = { id: uid(), text, checked: false, creator: selfName };
+    if (currentSublist != null) item.sublist = currentSublist;
+    sendOp({ id: uid(), type: 'add', item });
     input.value = '';
     input.focus();
     scrollToBottom();
@@ -1210,9 +1456,9 @@
   });
 
   document.getElementById('clear-checked-btn').addEventListener('click', () => {
-    const count = state.items.filter(i => i.checked).length;
+    const count = getDisplayItems().filter(i => i.checked).length;
     if (count === 0) { showToast(t('noChecked')); return; }
-    sendOp({ id: uid(), type: 'clear-checked' });
+    sendOp({ id: uid(), type: 'clear-checked', sublistId: currentSublist });
     showToast(LANGS[lang].removed(count));
   });
 
@@ -1236,6 +1482,11 @@
     if (state.items.length === 0) return;
     sendOp({ id: uid(), type: 'clear-all' });
     showToast(t('cleared'));
+  });
+
+  document.getElementById('new-sublist-btn').addEventListener('click', () => {
+    dropdown.classList.remove('open');
+    openSublistModal();
   });
 
   document.getElementById('settings-btn').addEventListener('click', () => {
@@ -1269,7 +1520,12 @@
       listName: state.listName,
       sortChecked: state.sortChecked,
       showCreators: state.showCreators,
-      items: state.items.map(it => ({ id: it.id, text: it.text, checked: !!it.checked, ...(it.creator ? { creator: it.creator } : {}) }))
+      sublists: state.sublists.map(s => ({ id: s.id, name: s.name })),
+      items: state.items.map(it => ({
+        id: it.id, text: it.text, checked: !!it.checked,
+        ...(it.creator ? { creator: it.creator } : {}),
+        ...(it.sublist ? { sublist: it.sublist } : {})
+      }))
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     if (window.webxdc && window.webxdc.sendToChat) {
@@ -1315,6 +1571,15 @@
         }
         if (!confirm(t('importConfirm'))) return;
         sendOp({ id: uid(), type: 'clear-all' });
+        if (Array.isArray(data.sublists)) {
+          sendOp({ id: uid(), type: 'clear-sublists' });
+          data.sublists.forEach(s => {
+            if (s && typeof s.id === 'string' && typeof s.name === 'string' && s.name.trim()) {
+              sendOp({ id: uid(), type: 'create-sublist', sublist: { id: s.id, name: s.name.trim() } });
+            }
+          });
+        }
+        currentSublist = null;
         if (typeof data.sortChecked === 'boolean' && data.sortChecked !== state.sortChecked) {
           sendOp({ id: uid(), type: 'sort-toggle', value: data.sortChecked });
         }
@@ -1327,10 +1592,14 @@
         data.items.forEach(it => {
           if (it && typeof it.id === 'string' && typeof it.text === 'string' &&
               !state.items.find(x => x.id === it.id)) {
-            sendOp({ id: uid(), type: 'add', item: {
+            const item = {
               id: it.id, text: it.text, checked: !!it.checked,
               ...(typeof it.creator === 'string' && it.creator ? { creator: it.creator } : {})
-            } });
+            };
+            if (typeof it.sublist === 'string' && state.sublists.find(s => s.id === it.sublist)) {
+              item.sublist = it.sublist;
+            }
+            sendOp({ id: uid(), type: 'add', item });
           }
         });
         showToast(t('importDone'));
@@ -1454,9 +1723,49 @@
   }
   settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsSheet.close(); });
 
+  const sublistModal = document.getElementById('sublist-modal');
+  const sublistSheet = setupSheet(sublistModal);
+  sublistModal.addEventListener('click', e => { if (e.target === sublistModal) sublistSheet.close(); });
+
+  function openSublistModal() {
+    const input = document.getElementById('sublist-name-input');
+    input.value = '';
+    sublistSheet.open();
+    setTimeout(() => input.focus(), 120);
+  }
+
+  function createSublistFromInput() {
+    const input = document.getElementById('sublist-name-input');
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    const sub = { id: uid(), name };
+    currentSublist = sub.id;
+    sendOp({ id: uid(), type: 'create-sublist', sublist: sub });
+    sublistSheet.close();
+    const row = document.getElementById('chip-row');
+    row.scrollLeft = row.scrollWidth;
+  }
+
+  document.getElementById('sublist-create-btn').addEventListener('click', createSublistFromInput);
+  document.getElementById('sublist-cancel-btn').addEventListener('click', () => sublistSheet.close());
+  document.getElementById('sublist-name-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); createSublistFromInput(); }
+  });
+
   document.getElementById('show-creators-row').addEventListener('click', () => {
     sendOp({ id: uid(), type: 'setting', key: 'showCreators', value: !state.showCreators });
   });
+
+  // Scroll the sublist chip row horizontally with the mouse wheel on desktop
+  const chipRow = document.getElementById('chip-row');
+  chipRow.addEventListener('wheel', (e) => {
+    if (chipRow.scrollWidth <= chipRow.clientWidth) return;
+    let dx = e.deltaX, dy = e.deltaY;
+    if (e.deltaMode === 1) { dx *= 16; dy *= 16; }
+    else if (e.deltaMode === 2) { dx *= chipRow.clientWidth; dy *= chipRow.clientWidth; }
+    e.preventDefault();
+    chipRow.scrollLeft += (Math.abs(dy) >= Math.abs(dx) ? dy : dx);
+  }, { passive: false });
 
   // ──────────────────────────────────────────────
   //  Toast
