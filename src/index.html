@@ -730,7 +730,10 @@
   }
 
   function itemMatchesSearch(item) {
-    return normalizeSearch(item.text).includes(normalizeSearch(searchQuery));
+    const q = normalizeSearch(searchQuery);
+    if (normalizeSearch(item.text).includes(q)) return true;
+    if (state.showCreators && item.creator) return normalizeSearch(item.creator).includes(q);
+    return false;
   }
 
   function launchConfetti() {
