@@ -957,6 +957,7 @@
     listName: t('defaultListName')
   };
   let searchQuery = '';
+  let editing = null;
   let currentSublist = null;  // null === 'All'
   const seenOps = new Set();
   let isReady = false;
@@ -1435,6 +1436,11 @@
     renderTexts();
     renderChips();
 
+    if (editing) {
+      if (document.body.contains(editing)) return;
+      editing = null;
+    }
+
     const list = document.getElementById('item-list');
     const sortBtn = document.getElementById('sort-toggle-btn');
     const segments = getDisplaySegments();
@@ -1544,8 +1550,14 @@
     textEl.replaceWith(input);
     input.focus();
     input.select();
+    editing = input;
 
     const save = () => {
+      editing = null;
+      if (!state.items.some(i => i.id === itemId)) {
+        render();
+        return;
+      }
       const newText = input.value.trim();
       if (newText && newText !== item.text) {
         sendOp({ id: uid(), type: 'edit', itemId, text: newText });
@@ -1557,7 +1569,7 @@
     input.addEventListener('keydown', (ev) => {
       if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
-      if (ev.key === 'Escape') { ev.preventDefault(); render(); }
+      if (ev.key === 'Escape') { ev.preventDefault(); editing = null; render(); }
     });
   }
 
