@@ -1555,6 +1555,7 @@
     };
     input.addEventListener('blur', save);
     input.addEventListener('keydown', (ev) => {
+      if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
       if (ev.key === 'Escape') { ev.preventDefault(); render(); }
     });
@@ -1667,6 +1668,7 @@
   // ──────────────────────────────────────────────
   document.getElementById('add-btn').addEventListener('click', addItem);
   document.getElementById('new-item-input').addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter') addItem();
   });
   document.getElementById('new-item-input').addEventListener('input', e => {
@@ -2009,6 +2011,7 @@
   document.getElementById('sublist-create-btn').addEventListener('click', createSublistFromInput);
   document.getElementById('sublist-cancel-btn').addEventListener('click', () => sublistSheet.close());
   document.getElementById('sublist-name-input').addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter') { e.preventDefault(); createSublistFromInput(); }
   });
 
@@ -2129,6 +2132,7 @@
     };
     input.addEventListener('blur', save);
     input.addEventListener('keydown', (ev) => {
+      if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
       if (ev.key === 'Escape') { ev.preventDefault(); renderManageList(); }
     });
