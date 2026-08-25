@@ -1637,6 +1637,7 @@
 
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onCancel);
       e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     }
 
@@ -1672,15 +1673,30 @@
       }
     }
 
-    function onUp() {
+    function detach() {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onCancel);
+    }
+
+    function cleanupArtifacts() {
       if (ghost) { ghost.remove(); ghost = null; }
+      list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
+      chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
+    }
+
+    function onCancel() {
+      detach();
+      cleanupArtifacts();
+      dragSourceId = null;
+    }
+
+    function onUp() {
+      detach();
 
       const chip = chipRow.querySelector('.chip.drop-over');
       const target = list.querySelector('.item.drag-over');
-      list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
-      chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
+      cleanupArtifacts();
 
       // dropped on a sublist chip -> move item to that sublist (current view unchanged)
       if (chip) {
@@ -2209,6 +2225,7 @@
 
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onCancel);
       e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
     }
 
@@ -2225,13 +2242,28 @@
       if (target) target.classList.add('drag-over');
     }
 
-    function onUp() {
+    function detach() {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onCancel);
+    }
+
+    function cleanupArtifacts() {
       if (ghost) { ghost.remove(); ghost = null; }
+      list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
+    }
+
+    function onCancel() {
+      detach();
+      cleanupArtifacts();
+      dragSourceId = null;
+    }
+
+    function onUp() {
+      detach();
 
       const target = list.querySelector('.item.drag-over');
-      list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
+      cleanupArtifacts();
 
       if (target && target.dataset.id !== dragSourceId) {
         const fromIdx = manageDraft.findIndex(x => x.id === dragSourceId);
