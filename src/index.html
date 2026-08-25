@@ -1231,12 +1231,12 @@
 
   function sendChunk(chunk) {
     const listName = state.listName || 'BetterList';
-    window.webxdc.sendUpdate({
+    Promise.resolve(window.webxdc.sendUpdate({
       payload: { v: 2, ops: chunk },
       document: listName,
       summary: LANGS[lang].summaryItems(state.items.filter(i => !i.checked).length),
       info: batchInfoMsg(chunk)
-    }, "").catch(err => {
+    }, "")).catch(err => {
       console.error('sendUpdate failed:', err);
       if (chunk === retryChunk) {
         retryChunk = null;
