@@ -1214,8 +1214,6 @@
     if (!pendingOps.length) return;
     if (!window.webxdc) { pendingOps.length = 0; return; }
     const maxSize = Math.floor(((window.webxdc.sendUpdateMaxSize) || 128000) * 0.9);
-    const listName = state.listName || 'BetterList';
-    const L = LANGS[lang];
     while (pendingOps.length) {
       const chunk = [];
       while (pendingOps.length) {
@@ -1224,13 +1222,39 @@
         chunk.push(pendingOps.shift());
         if (test.length > maxSize) break;
       }
-      window.webxdc.sendUpdate({
-        payload: { v: 2, ops: chunk },
-        document: listName,
-        summary: L.summaryItems(state.items.filter(i => !i.checked).length),
-        info: batchInfoMsg(chunk)
-      }, "");
+      sendChunk(chunk);
     }
+  }
+
+  let retryChunk = null;
+  let retryTimer = null;
+
+  function sendChunk(chunk) {
+    const listName = state.listName || 'BetterList';
+    window.webxdc.sendUpdate({
+      payload: { v: 2, ops: chunk },
+      document: listName,
+      summary: LANGS[lang].summaryItems(state.items.filter(i => !i.checked).length),
+      info: batchInfoMsg(chunk)
+    }, "").catch(err => {
+      console.error('sendUpdate failed:', err);
+      if (chunk === retryChunk) {
+        retryChunk = null;
+        showToast(t('sendFailed'));
+        return;
+      }
+      retryChunk = chunk;
+      if (retryTimer !== null) clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (retryChunk) {
+          const c = retryChunk;
+          retryChunk = null;
+          if (window.webxdc) sendChunk(c);
+          else showToast(t('sendFailed'));
+        }
+      }, FLUSH_WINDOW);
+    });
   }
 
   function scheduleFlush() {
@@ -1244,7 +1268,13 @@
 
   function flushPendingNow() {
     if (flushTimer !== null) { clearTimeout(flushTimer); flushTimer = null; }
+    if (retryTimer !== null) { clearTimeout(retryTimer); retryTimer = null; }
     flushOps();
+    if (retryChunk) {
+      const c = retryChunk;
+      retryChunk = null;
+      if (window.webxdc) sendChunk(c);
+    }
   }
 
   function sendOp(op) {
@@ -1327,7 +1357,7 @@
   function setupWebxdc() {
     if (!window.webxdc) { hideLoading(); return; }
 
-    window.webxdc.setUpdateListener((update) => {
+    const updatePromise = window.webxdc.setUpdateListener((update) => {
       try {
         const payload = update.payload;
         const ops = payload && Array.isArray(payload.ops) ? payload.ops : [payload];
@@ -1343,6 +1373,9 @@
         hideLoading();
       }
     }, 0);
+    if (updatePromise && typeof updatePromise.catch === 'function') {
+      updatePromise.catch(err => console.error('setUpdateListener failed:', err));
+    }
 
     // Fallback: if no updates arrive (empty list), still mark ready and show UI
     setTimeout(() => { if (!isReady) { isReady = true; hideLoading(); render(); } }, 800);
