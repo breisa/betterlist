@@ -1648,14 +1648,14 @@
       }
 
       if (target && target.dataset.id !== dragSourceId) {
-        const display = getDisplayItems();
-        const fromIdx = display.findIndex(i => i.id === dragSourceId);
-        const toIdx = display.findIndex(i => i.id === target.dataset.id);
+        const ids = state.items.map(i => i.id);
+        const fromIdx = ids.indexOf(dragSourceId);
+        let toIdx = ids.indexOf(target.dataset.id);
         if (fromIdx !== -1 && toIdx !== -1) {
-          const newOrder = [...display];
-          const [moved] = newOrder.splice(fromIdx, 1);
-          newOrder.splice(toIdx, 0, moved);
-          sendOp({ id: uid(), type: 'reorder', order: newOrder.map(i => i.id) });
+          const [moved] = ids.splice(fromIdx, 1);
+          if (fromIdx < toIdx) toIdx -= 1;
+          ids.splice(toIdx, 0, moved);
+          sendOp({ id: uid(), type: 'reorder', order: ids });
         }
       }
       dragSourceId = null;
