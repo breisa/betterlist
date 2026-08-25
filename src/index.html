@@ -1188,6 +1188,7 @@
       case 'delete':        return L.info_delete(selfName, listName);
       case 'clear-checked': return L.info_clearChecked(selfName, listName);
       case 'clear-all':     return L.info_clearAll(selfName, listName);
+      case 'import-snapshot': return L.info_import(selfName, listName);
       case 'rename':        return L.info_rename(selfName, listName);
       case 'edit':          return L.info_edit(selfName, listName);
       case 'create-sublist': return op.sublist && op.sublist.name ? L.info_createSublist(selfName, listName, op.sublist.name) : null;
