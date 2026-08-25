@@ -52,6 +52,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} moved an item to sublist '${s}' on '${l}'`,
     info_renameSublist: (n, l, s) => `${n} renamed sublist '${s}' on '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} deleted sublist '${s}' from '${l}'`,
+    info_batch:       (n, l) => `${n} updated '${l}'`,
     summaryItems:     n => `${n} item${n === 1 ? '' : 's'}`,
   },
   de: {
@@ -104,6 +105,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} hat ein Element in Unterliste '${s}' auf '${l}' verschoben`,
     info_renameSublist: (n, l, s) => `${n} hat Unterliste '${s}' auf '${l}' umbenannt`,
     info_deleteSublist: (n, l, s) => `${n} hat Unterliste '${s}' von '${l}' gelöscht`,
+    info_batch:       (n, l) => `${n} hat '${l}' aktualisiert`,
     summaryItems:     n => `${n} Element${n === 1 ? '' : 'e'}`,
   },
   zh: {
@@ -156,6 +158,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} 将一个项目移动到了 '${l}' 的子列表 '${s}'`,
     info_renameSublist: (n, l, s) => `${n} 将 '${l}' 中的子列表重命名为 '${s}'`,
     info_deleteSublist: (n, l, s) => `${n} 删除了 '${l}' 中的子列表 '${s}'`,
+    info_batch:       (n, l) => `${n} 更新了 '${l}'`,
     summaryItems:     n => `${n} 项`,
   },
   hi: {
@@ -208,6 +211,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} ने एक आइटम को '${l}' पर उप-सूची '${s}' में ले जाया`,
     info_renameSublist: (n, l, s) => `${n} ने '${l}' पर उप-सूची का नाम बदलकर '${s}' रख दिया`,
     info_deleteSublist: (n, l, s) => `${n} ने '${l}' से उप-सूची '${s}' हटाई`,
+    info_batch:       (n, l) => `${n} ने '${l}' को अपडेट किया`,
     summaryItems:     n => `${n} आइटम`,
   },
   es: {
@@ -260,6 +264,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} movió un elemento a la sublista '${s}' en '${l}'`,
     info_renameSublist: (n, l, s) => `${n} renombró la sublista '${s}' en '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} eliminó la sublista '${s}' de '${l}'`,
+    info_batch:       (n, l) => `${n} actualizó '${l}'`,
     summaryItems:     n => `${n} elemento${n === 1 ? '' : 's'}`,
   },
   pt: {
@@ -312,6 +317,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} moveu um elemento para a sublista '${s}' em '${l}'`,
     info_renameSublist: (n, l, s) => `${n} renomeou a sublista '${s}' em '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} excluiu a sublista '${s}' de '${l}'`,
+    info_batch:       (n, l) => `${n} atualizou '${l}'`,
     summaryItems:     n => `${n} item${n === 1 ? '' : 'ns'}`,
   },
   fr: {
@@ -364,6 +370,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} a déplacé un article vers la sous-liste '${s}' sur '${l}'`,
     info_renameSublist: (n, l, s) => `${n} a renommé la sous-liste '${s}' sur '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} a supprimé la sous-liste '${s}' de '${l}'`,
+    info_batch:       (n, l) => `${n} a mis à jour '${l}'`,
     summaryItems:     n => `${n} article${n === 1 ? '' : 's'}`,
   },
   it: {
@@ -416,6 +423,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} ha spostato un elemento nella sotto-lista '${s}' su '${l}'`,
     info_renameSublist: (n, l, s) => `${n} ha rinominato la sotto-lista '${s}' su '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} ha eliminato la sotto-lista '${s}' da '${l}'`,
+    info_batch:       (n, l) => `${n} ha aggiornato '${l}'`,
     summaryItems:     n => `${n} element${n === 1 ? 'o' : 'i'}`,
   },
   ru: {
@@ -468,6 +476,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} переместил(а) элемент в подсписок '${s}' в '${l}'`,
     info_renameSublist: (n, l, s) => `${n} переименовал(а) подсписок '${s}' в '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} удалил(а) подсписок '${s}' из '${l}'`,
+    info_batch:       (n, l) => `${n} обновил(а) '${l}'`,
     summaryItems:     n => `${n} элемент${n === 1 ? '' : n < 5 ? 'а' : 'ов'}`,
   },
   pl: {
@@ -520,6 +529,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} przeniósł(a) element do podlisty '${s}' na '${l}'`,
     info_renameSublist: (n, l, s) => `${n} zmienił(a) nazwę podlisty na '${s}' na '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} usunął(a) podlistę '${s}' z '${l}'`,
+    info_batch:       (n, l) => `${n} zaktualizował(a) '${l}'`,
     summaryItems:     n => `${n} element${n === 1 ? '' : n < 5 ? 'y' : 'ów'}`,
   },
   nl: {
@@ -572,6 +582,7 @@ const LANGS = {
     info_setSublist:    (n, l, s) => `${n} heeft een item verplaatst naar sublijst '${s}' op '${l}'`,
     info_renameSublist: (n, l, s) => `${n} heeft sublijst '${s}' hernoemd op '${l}'`,
     info_deleteSublist: (n, l, s) => `${n} heeft sublijst '${s}' verwijderd uit '${l}'`,
+    info_batch:       (n, l) => `${n} heeft '${l}' bijgewerkt`,
     summaryItems:     n => `${n} item${n === 1 ? '' : 's'}`,
   }
 };

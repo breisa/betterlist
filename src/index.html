@@ -1100,6 +1100,42 @@
         break;
       }
       case 'clear-all':     state.items = []; break;
+      case 'import-snapshot': {
+        const s = op.snapshot;
+        if (!s || typeof s !== 'object') break;
+        const subs = [];
+        if (Array.isArray(s.sublists)) {
+          for (const sl of s.sublists) {
+            if (sl && typeof sl.id === 'string' && typeof sl.name === 'string' && sl.name.trim() &&
+                !subs.some(x => x.id === sl.id)) {
+              subs.push({ id: sl.id, name: sl.name.trim() });
+            }
+          }
+        }
+        const items = [];
+        if (Array.isArray(s.items)) {
+          for (const it of s.items) {
+            if (it && typeof it.id === 'string' && typeof it.text === 'string' &&
+                !items.some(x => x.id === it.id)) {
+              const item = {
+                id: it.id, text: it.text, checked: !!it.checked,
+                ...(typeof it.creator === 'string' && it.creator ? { creator: it.creator } : {})
+              };
+              if (typeof it.sublist === 'string' && subs.find(sl => sl.id === it.sublist)) {
+                item.sublist = it.sublist;
+              }
+              items.push(item);
+            }
+          }
+        }
+        state.sublists = subs;
+        state.items = items;
+        if (typeof s.sortChecked === 'boolean') state.sortChecked = s.sortChecked;
+        if (typeof s.showCreators === 'boolean') state.showCreators = s.showCreators;
+        if (typeof s.listName === 'string' && s.listName.trim()) state.listName = s.listName.trim();
+        currentSublist = null;
+        break;
+      }
       case 'create-sublist': {
         if (op.sublist && op.sublist.id && !state.sublists.find(s => s.id === op.sublist.id)) {
           state.sublists.push({ id: op.sublist.id, name: op.sublist.name });
@@ -1138,41 +1174,89 @@
     }
   }
 
-  function sendOp(op) {
-    applyOp(op);
-    render();
+  const pendingOps = [];
+  let flushTimer = null;
+  const FLUSH_WINDOW = 1500;
 
+  function opInfoMsg(op) {
     const selfName = (window.webxdc && window.webxdc.selfName) || 'User';
     const listName = state.listName || 'BetterList';
     const L = LANGS[lang];
-    let infoMsg = null;
     switch (op.type) {
-      case 'add':           infoMsg = L.info_add(selfName, listName); break;
-      case 'check':         infoMsg = L.info_check(selfName, listName); break;
-      case 'delete':        infoMsg = L.info_delete(selfName, listName); break;
-      case 'clear-checked': infoMsg = L.info_clearChecked(selfName, listName); break;
-      case 'clear-all':     infoMsg = L.info_clearAll(selfName, listName); break;
-      case 'rename':        infoMsg = L.info_rename(selfName, listName); break;
-      case 'edit':          infoMsg = L.info_edit(selfName, listName); break;
-      case 'create-sublist': infoMsg = L.info_createSublist(selfName, listName, op.sublist.name); break;
-      case 'rename-sublist': infoMsg = L.info_renameSublist(selfName, listName, op.name); break;
-      case 'delete-sublist': infoMsg = L.info_deleteSublist(selfName, listName, op.name); break;
+      case 'add':           return L.info_add(selfName, listName);
+      case 'check':         return L.info_check(selfName, listName);
+      case 'delete':        return L.info_delete(selfName, listName);
+      case 'clear-checked': return L.info_clearChecked(selfName, listName);
+      case 'clear-all':     return L.info_clearAll(selfName, listName);
+      case 'rename':        return L.info_rename(selfName, listName);
+      case 'edit':          return L.info_edit(selfName, listName);
+      case 'create-sublist': return op.sublist && op.sublist.name ? L.info_createSublist(selfName, listName, op.sublist.name) : null;
+      case 'rename-sublist': return L.info_renameSublist(selfName, listName, op.name);
+      case 'delete-sublist': return L.info_deleteSublist(selfName, listName, op.name);
       case 'set-item-sublist': {
         const sub = state.sublists.find(s => s.id === op.sublistId);
-        infoMsg = L.info_setSublist(selfName, listName, sub ? sub.name : t('allItems'));
-        break;
+        return L.info_setSublist(selfName, listName, sub ? sub.name : t('allItems'));
       }
+      default: return null;
     }
+  }
 
-    if (window.webxdc) {
+  function batchInfoMsg(ops) {
+    if (ops.length === 1) return opInfoMsg(ops[0]);
+    const selfName = (window.webxdc && window.webxdc.selfName) || 'User';
+    const listName = state.listName || 'BetterList';
+    return LANGS[lang].info_batch(selfName, listName);
+  }
+
+  function flushOps() {
+    if (!pendingOps.length) return;
+    if (!window.webxdc) { pendingOps.length = 0; return; }
+    const maxSize = Math.floor(((window.webxdc.sendUpdateMaxSize) || 128000) * 0.9);
+    const listName = state.listName || 'BetterList';
+    const L = LANGS[lang];
+    while (pendingOps.length) {
+      const chunk = [];
+      while (pendingOps.length) {
+        const test = JSON.stringify({ v: 2, ops: chunk.concat([pendingOps[0]]) });
+        if (chunk.length && test.length > maxSize) break;
+        chunk.push(pendingOps.shift());
+        if (test.length > maxSize) break;
+      }
       window.webxdc.sendUpdate({
-        payload: op,
+        payload: { v: 2, ops: chunk },
         document: listName,
         summary: L.summaryItems(state.items.filter(i => !i.checked).length),
-        info: infoMsg
+        info: batchInfoMsg(chunk)
       }, "");
     }
   }
+
+  function scheduleFlush() {
+    if (flushTimer !== null) return;
+    flushOps();
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      flushOps();
+    }, FLUSH_WINDOW);
+  }
+
+  function flushPendingNow() {
+    if (flushTimer !== null) { clearTimeout(flushTimer); flushTimer = null; }
+    flushOps();
+  }
+
+  function sendOp(op) {
+    applyOp(op);
+    render();
+    if (!window.webxdc) return;
+    pendingOps.push(op);
+    scheduleFlush();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPendingNow();
+  });
+  window.addEventListener('pagehide', flushPendingNow);
 
   function getBaseDisplayItems() {
     let items = state.items;
@@ -1243,7 +1327,9 @@
 
     window.webxdc.setUpdateListener((update) => {
       try {
-        applyOp(update.payload);
+        const payload = update.payload;
+        const ops = payload && Array.isArray(payload.ops) ? payload.ops : [payload];
+        for (const op of ops) applyOp(op);
         if (isReady) render();
         if (update.serial === update.max_serial) {
           isReady = true;
@@ -1725,38 +1811,35 @@
           throw new Error('invalid shape');
         }
         if (!confirm(t('importConfirm'))) return;
-        sendOp({ id: uid(), type: 'clear-all' });
+        const snapshot = {
+          listName: typeof data.listName === 'string' && data.listName.trim() ? data.listName.trim() : t('defaultListName'),
+          sortChecked: data.sortChecked === true,
+          showCreators: data.showCreators === true,
+          sublists: [],
+          items: []
+        };
         if (Array.isArray(data.sublists)) {
-          sendOp({ id: uid(), type: 'clear-sublists' });
-          data.sublists.forEach(s => {
-            if (s && typeof s.id === 'string' && typeof s.name === 'string' && s.name.trim()) {
-              sendOp({ id: uid(), type: 'create-sublist', sublist: { id: s.id, name: s.name.trim() } });
+          for (const s of data.sublists) {
+            if (s && typeof s.id === 'string' && typeof s.name === 'string' && s.name.trim() &&
+                !snapshot.sublists.some(x => x.id === s.id)) {
+              snapshot.sublists.push({ id: s.id, name: s.name.trim() });
             }
-          });
+          }
         }
-        currentSublist = null;
-        if (typeof data.sortChecked === 'boolean' && data.sortChecked !== state.sortChecked) {
-          sendOp({ id: uid(), type: 'sort-toggle', value: data.sortChecked });
-        }
-        if (typeof data.showCreators === 'boolean' && data.showCreators !== state.showCreators) {
-          sendOp({ id: uid(), type: 'setting', key: 'showCreators', value: data.showCreators });
-        }
-        if (typeof data.listName === 'string' && data.listName.trim() && data.listName !== state.listName) {
-          sendOp({ id: uid(), type: 'rename', name: data.listName.trim() });
-        }
-        data.items.forEach(it => {
+        for (const it of data.items) {
           if (it && typeof it.id === 'string' && typeof it.text === 'string' &&
-              !state.items.find(x => x.id === it.id)) {
+              !snapshot.items.some(x => x.id === it.id)) {
             const item = {
               id: it.id, text: it.text, checked: !!it.checked,
               ...(typeof it.creator === 'string' && it.creator ? { creator: it.creator } : {})
             };
-            if (typeof it.sublist === 'string' && state.sublists.find(s => s.id === it.sublist)) {
+            if (typeof it.sublist === 'string' && snapshot.sublists.some(s => s.id === it.sublist)) {
               item.sublist = it.sublist;
             }
-            sendOp({ id: uid(), type: 'add', item });
+            snapshot.items.push(item);
           }
-        });
+        }
+        sendOp({ id: uid(), type: 'import-snapshot', snapshot });
         showToast(t('importDone'));
       });
     }).catch(err => {
