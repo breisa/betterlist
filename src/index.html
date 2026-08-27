@@ -16,6 +16,7 @@
     *::-webkit-scrollbar-thumb:hover { background: var(--text-checked); }
 
     :root {
+      color-scheme: light;
       --bg: #f8f9fa;
       --surface: #ffffff;
       --surface2: #f1f3f5;
@@ -34,23 +35,22 @@
       --transition: 0.15s ease;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #141517;
-        --surface: #1a1b1e;
-        --surface2: #25262b;
-        --border: #373a40;
-        --text: #e9ecef;
-        --text-muted: #868e96;
-        --text-checked: #5c6370;
-        --accent: #4dabf7;
-        --accent-hover: #74c0fc;
-        --danger: #ff6b6b;
-        --check-bg: #4dabf7;
-        --amount-color: #7a8089;
-        --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
-        --shadow-drag: 0 8px 24px rgba(0,0,0,0.5);
-      }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #141517;
+      --surface: #1a1b1e;
+      --surface2: #25262b;
+      --border: #373a40;
+      --text: #e9ecef;
+      --text-muted: #868e96;
+      --text-checked: #5c6370;
+      --accent: #4dabf7;
+      --accent-hover: #74c0fc;
+      --danger: #ff6b6b;
+      --check-bg: #4dabf7;
+      --amount-color: #7a8089;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+      --shadow-drag: 0 8px 24px rgba(0,0,0,0.5);
     }
 
     html, body {
@@ -759,6 +759,37 @@
       z-index: 1000;
     }
   </style>
+  <script>
+    (function() {
+      function themePref() {
+        try { return localStorage.getItem('bl.theme'); } catch (e) { return null; }
+      }
+      function effectiveTheme() {
+        const p = themePref();
+        if (p === 'light' || p === 'dark') return p;
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+        return 'light';
+      }
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', effectiveTheme());
+      }
+      window.applyTheme = applyTheme;
+      window.setThemePreference = function(theme) {
+        try { localStorage.setItem('bl.theme', theme); } catch (e) {}
+        applyTheme();
+      };
+      applyTheme();
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq.addEventListener) {
+          mq.addEventListener('change', function() {
+            const p = themePref();
+            if (p !== 'light' && p !== 'dark') applyTheme();
+          });
+        }
+      }
+    })();
+  </script>
   <script src="langs.js"></script>
   <script src="version.js"></script>
   <script>
@@ -858,6 +889,16 @@
   </div>
 </div>
 
+<div id="theme-modal" class="modal-overlay" style="display:none">
+  <div class="modal-sheet">
+    <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
+    <div class="modal-title-row">
+      <div class="modal-title" id="theme-modal-title">Theme</div>
+    </div>
+    <div class="modal-scroll-body"><div id="theme-options"></div></div>
+  </div>
+</div>
+
 <div id="about-modal" class="modal-overlay" style="display:none">
   <div class="modal-sheet">
     <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
@@ -910,6 +951,10 @@
       <button class="setting-row" id="language-row">
         <span id="language-label">Language</span>
         <span class="setting-value" id="language-current"></span>
+      </button>
+      <button class="setting-row" id="theme-row">
+        <span id="theme-label">Theme</span>
+        <span class="setting-value" id="theme-current"></span>
       </button>
     </div>
   </div>
@@ -972,6 +1017,12 @@
   }
   let lang = detectLang();
   function t(key) { return LANGS[lang][key]; }
+
+  function currentThemePref() {
+    let p = null;
+    try { p = localStorage.getItem('bl.theme'); } catch (e) {}
+    return (p === 'light' || p === 'dark') ? p : 'system';
+  }
 
   const LIST_EMOJIS = ['👋','👉','🤌','💭','💥','🚀','👀','🎈','🎯','🗒️'];
 
@@ -1466,6 +1517,9 @@
     document.getElementById('import-label').textContent = t('importMenuBtn');
     document.getElementById('language-label').textContent = t('langMenuBtn');
     document.getElementById('language-current').textContent = LANGS[lang].nativeName;
+    document.getElementById('theme-label').textContent = t('themeLabel');
+    const themeKeys = { system: 'themeSystem', light: 'themeLight', dark: 'themeDark' };
+    document.getElementById('theme-current').textContent = t(themeKeys[currentThemePref()]);
     document.getElementById('settings-label').textContent = t('settingsMenuBtn');
     document.getElementById('settings-modal-title').textContent = t('settingsMenuBtn');
     document.getElementById('show-creators-label').textContent = t('showCreators');
@@ -1931,6 +1985,11 @@
     openLangModal();
   });
 
+  document.getElementById('theme-row').addEventListener('click', () => {
+    settingsSheet.close();
+    openThemeModal();
+  });
+
   document.getElementById('about-btn').addEventListener('click', () => {
     dropdown.classList.remove('open');
     aboutSheet.open();
@@ -2165,6 +2224,34 @@
     langSheet.open();
   }
   langModal.addEventListener('click', e => { if (e.target === langModal) langSheet.close(); });
+
+  const themeModal = document.getElementById('theme-modal');
+  const themeSheet = setupSheet(themeModal);
+  function openThemeModal() {
+    document.getElementById('theme-modal-title').textContent = t('themeLabel');
+    const opts = document.getElementById('theme-options');
+    opts.innerHTML = '';
+    const current = currentThemePref();
+    const choices = [
+      { code: 'system', key: 'themeSystem' },
+      { code: 'light', key: 'themeLight' },
+      { code: 'dark', key: 'themeDark' }
+    ];
+    for (const c of choices) {
+      const btn = document.createElement('button');
+      btn.className = 'lang-option';
+      btn.innerHTML = `<span>${escapeHtml(t(c.key))}</span>${c.code === current ? '<span class="lang-check">✓</span>' : ''}`;
+      btn.addEventListener('click', () => {
+        if (typeof window.setThemePreference === 'function') window.setThemePreference(c.code);
+        themeSheet.close();
+        settingsSheet.close();
+        render();
+      });
+      opts.appendChild(btn);
+    }
+    themeSheet.open();
+  }
+  themeModal.addEventListener('click', e => { if (e.target === themeModal) themeSheet.close(); });
 
   const settingsModal = document.getElementById('settings-modal');
   const settingsSheet = setupSheet(settingsModal);
