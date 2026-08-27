@@ -334,6 +334,7 @@
 
     .item.dragging { opacity: 0.4; }
     .item.drag-over { box-shadow: 0 0 0 2px var(--accent); }
+    .item.drag-over-forbidden { box-shadow: 0 0 0 2px var(--danger); opacity: 0.6; }
     .item.ghost {
       opacity: 0.85;
       box-shadow: var(--shadow-drag);
@@ -348,6 +349,7 @@
     .item.ghost.over-chips {
       opacity: 0.3;
     }
+    .item.ghost.forbidden { opacity: 0.35; }
 
     .drag-handle {
       color: var(--text-muted);
@@ -1623,7 +1625,7 @@
   // ──────────────────────────────────────────────
   //  Drag & Drop
   // ──────────────────────────────────────────────
-  function setupListDragDrop({ list, chipRow, onDrop }) {
+  function setupListDragDrop({ list, chipRow, onDrop, canDropOn }) {
     let ghost = null, offsetY = 0, dragSourceId = null;
     const hasChips = !!chipRow;
 
@@ -1658,13 +1660,22 @@
       if (!ghost) return;
       ghost.style.top = (e.clientY - offsetY) + 'px';
 
-      let target = null;
+      let target = null, forbiddenTarget = null;
       for (const el of list.querySelectorAll('.item:not(.dragging)')) {
         const r = el.getBoundingClientRect();
-        if (e.clientY >= r.top && e.clientY <= r.bottom) { target = el; break; }
+        if (e.clientY >= r.top && e.clientY <= r.bottom) {
+          if (canDropOn && !canDropOn({ sourceId: dragSourceId, targetEl: el })) {
+            forbiddenTarget = el;
+          } else {
+            target = el;
+          }
+          break;
+        }
       }
-      list.querySelectorAll('.item').forEach(el => el.classList.remove('drag-over'));
+      list.querySelectorAll('.item').forEach(el => el.classList.remove('drag-over', 'drag-over-forbidden'));
       if (target) target.classList.add('drag-over');
+      if (forbiddenTarget) forbiddenTarget.classList.add('drag-over-forbidden');
+      ghost.classList.toggle('forbidden', !!forbiddenTarget);
 
       // chips: highlight intended drop target, auto-scroll the row to reveal all chips
       if (hasChips) {
@@ -1696,7 +1707,7 @@
 
     function cleanupArtifacts() {
       if (ghost) { ghost.remove(); ghost = null; }
-      list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
+      list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over', 'drag-over-forbidden'));
       if (hasChips) chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
     }
 
@@ -1724,6 +1735,12 @@
     setupListDragDrop({
       list: document.getElementById('item-list'),
       chipRow: document.getElementById('chip-row'),
+      canDropOn: ({ sourceId, targetEl }) => {
+        if (!state.sortChecked) return true;
+        const d = state.items.find(i => i.id === sourceId);
+        const t = state.items.find(i => i.id === targetEl.dataset.id);
+        return !!(d && t) && d.checked === t.checked;
+      },
       onDrop({ sourceId, targetId, sublistId }) {
         // dropped on a sublist chip -> move item to that sublist (current view unchanged)
         if (sublistId !== undefined && sourceId) {
@@ -1735,16 +1752,42 @@
           return;
         }
 
-        if (targetId && targetId !== sourceId) {
-          const ids = state.items.map(i => i.id);
+        if (!targetId || targetId === sourceId) return;
+        const d = state.items.find(i => i.id === sourceId);
+        const t = state.items.find(i => i.id === targetId);
+        if (!d || !t) return;
+
+        if (state.sortChecked) {
+          // crossing the checked/unchecked boundary is not allowed while sorted
+          if (d.checked !== t.checked) return;
+          // reorder only within the displayed group; keep the other group's items anchored
+          const group = getBaseDisplayItems().filter(i => i.checked === d.checked);
+          const ids = group.map(i => i.id);
           const fromIdx = ids.indexOf(sourceId);
           let toIdx = ids.indexOf(targetId);
-          if (fromIdx !== -1 && toIdx !== -1) {
-            const [moved] = ids.splice(fromIdx, 1);
-            if (fromIdx < toIdx) toIdx -= 1;
-            ids.splice(toIdx, 0, moved);
-            sendOp({ id: uid(), type: 'reorder', order: ids });
+          if (fromIdx === -1 || toIdx === -1) return;
+          const [moved] = ids.splice(fromIdx, 1);
+          if (fromIdx < toIdx) toIdx -= 1;
+          ids.splice(toIdx, 0, moved);
+          const groupIds = new Set(ids);
+          const order = [];
+          let gi = 0;
+          for (const it of state.items) {
+            if (groupIds.has(it.id)) order.push(ids[gi++]);
+            else order.push(it.id);
           }
+          sendOp({ id: uid(), type: 'reorder', order });
+          return;
+        }
+
+        const ids = state.items.map(i => i.id);
+        const fromIdx = ids.indexOf(sourceId);
+        let toIdx = ids.indexOf(targetId);
+        if (fromIdx !== -1 && toIdx !== -1) {
+          const [moved] = ids.splice(fromIdx, 1);
+          if (fromIdx < toIdx) toIdx -= 1;
+          ids.splice(toIdx, 0, moved);
+          sendOp({ id: uid(), type: 'reorder', order: ids });
         }
       }
     });
