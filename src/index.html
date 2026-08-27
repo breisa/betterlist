@@ -948,6 +948,10 @@
         <span id="show-creators-label">Show item creators</span>
         <span class="checkbox" id="show-creators-check"></span>
       </button>
+      <button class="setting-row" id="search-enabled-row">
+        <span id="search-enabled-label"></span>
+        <span class="checkbox" id="search-enabled-check"></span>
+      </button>
       <button class="setting-row" id="language-row">
         <span id="language-label">Language</span>
         <span class="setting-value" id="language-current"></span>
@@ -1022,6 +1026,14 @@
     let p = null;
     try { p = localStorage.getItem('bl.theme'); } catch (e) {}
     return (p === 'light' || p === 'dark') ? p : 'system';
+  }
+
+  function searchEnabledPref() {
+    try {
+      const v = localStorage.getItem('bl.searchEnabled');
+      if (v !== null) return v === '1';
+    } catch (e) {}
+    return true;
   }
 
   const LIST_EMOJIS = ['👋','👉','🤌','💭','💥','🚀','👀','🎈','🎯','🗒️'];
@@ -1530,6 +1542,14 @@
         ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>`
         : '';
     }
+    document.getElementById('search-enabled-label').textContent = t('searchEnabled');
+    const searchCheck = document.getElementById('search-enabled-check');
+    if (searchCheck) {
+      searchCheck.classList.toggle('checked', searchEnabledPref());
+      searchCheck.innerHTML = searchEnabledPref()
+        ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>`
+        : '';
+    }
     document.getElementById('about-label').textContent = t('aboutMenuBtn');
     document.getElementById('about-modal-title').textContent = t('aboutMenuBtn');
     document.getElementById('new-sublist-label').textContent = t('createSublist');
@@ -1910,7 +1930,7 @@
     if (e.key === 'Enter') addItem();
   });
   document.getElementById('new-item-input').addEventListener('input', e => {
-    searchQuery = e.target.value;
+    searchQuery = searchEnabledPref() ? e.target.value : '';
     render();
   });
 
@@ -2437,6 +2457,13 @@
 
   document.getElementById('show-creators-row').addEventListener('click', () => {
     sendOp({ id: uid(), type: 'setting', key: 'showCreators', value: !state.showCreators });
+  });
+
+  document.getElementById('search-enabled-row').addEventListener('click', () => {
+    const next = !searchEnabledPref();
+    try { localStorage.setItem('bl.searchEnabled', next ? '1' : '0'); } catch (e) {}
+    if (!next) searchQuery = '';
+    render();
   });
 
   // Scroll the sublist chip row horizontally with the mouse wheel on desktop
