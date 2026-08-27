@@ -8,6 +8,13 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* themed scrollbars (dark in dark mode, light in light mode) */
+    * { scrollbar-width: thin; scrollbar-color: var(--text-muted) transparent; }
+    *::-webkit-scrollbar { width: 8px; height: 8px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+    *::-webkit-scrollbar-thumb:hover { background: var(--text-checked); }
+
     :root {
       --bg: #f8f9fa;
       --surface: #ffffff;
@@ -165,7 +172,7 @@
 
     /* ── Sublist chips bar ── */
     .sublist-bar {
-      padding: 12px 12px 0;
+      padding: 12px;
       flex-shrink: 0;
       display: none;
     }
@@ -298,6 +305,12 @@
       overscroll-behavior: contain;
       padding: 12px 12px 24px;
       scroll-behavior: smooth;
+    }
+    /* when the chips bar is visible its bottom padding already provides the
+       spacing, so don't add the list's own top padding on top (keeps the
+       resting gap below the chips equal to the other sides) */
+    .sublist-bar.visible + .list-container {
+      padding-top: 0;
     }
 
     #item-list {
