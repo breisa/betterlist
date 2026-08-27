@@ -1609,10 +1609,9 @@
   // ──────────────────────────────────────────────
   //  Drag & Drop
   // ──────────────────────────────────────────────
-  function initDragDrop() {
-    const list = document.getElementById('item-list');
-    const chipRow = document.getElementById('chip-row');
+  function setupListDragDrop({ list, chipRow, onDrop }) {
     let ghost = null, offsetY = 0, dragSourceId = null;
+    const hasChips = !!chipRow;
 
     list.querySelectorAll('.drag-handle').forEach(handle => {
       handle.addEventListener('pointerdown', startDrag);
@@ -1654,22 +1653,24 @@
       if (target) target.classList.add('drag-over');
 
       // chips: highlight intended drop target, auto-scroll the row to reveal all chips
-      let chip = null;
-      for (const el of chipRow.querySelectorAll('.chip:not(.add-chip)')) {
-        const r = el.getBoundingClientRect();
-        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { chip = el; break; }
-      }
-      chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
-      if (chip) chip.classList.add('drop-over');
+      if (hasChips) {
+        let chip = null;
+        for (const el of chipRow.querySelectorAll('.chip:not(.add-chip)')) {
+          const r = el.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { chip = el; break; }
+        }
+        chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
+        if (chip) chip.classList.add('drop-over');
 
-      const rowRect = chipRow.getBoundingClientRect();
-      const barRect = document.getElementById('sublist-bar').getBoundingClientRect();
-      const overChips = barRect.height > 0 && e.clientY >= barRect.top && e.clientY <= barRect.bottom;
-      ghost.classList.toggle('over-chips', overChips);
-      if (e.clientY >= rowRect.top && e.clientY <= rowRect.bottom) {
-        const margin = 40;
-        if (e.clientX < rowRect.left + margin) chipRow.scrollLeft -= 12;
-        else if (e.clientX > rowRect.right - margin) chipRow.scrollLeft += 12;
+        const rowRect = chipRow.getBoundingClientRect();
+        const barRect = document.getElementById('sublist-bar').getBoundingClientRect();
+        const overChips = barRect.height > 0 && e.clientY >= barRect.top && e.clientY <= barRect.bottom;
+        ghost.classList.toggle('over-chips', overChips);
+        if (e.clientY >= rowRect.top && e.clientY <= rowRect.bottom) {
+          const margin = 40;
+          if (e.clientX < rowRect.left + margin) chipRow.scrollLeft -= 12;
+          else if (e.clientX > rowRect.right - margin) chipRow.scrollLeft += 12;
+        }
       }
     }
 
@@ -1682,7 +1683,7 @@
     function cleanupArtifacts() {
       if (ghost) { ghost.remove(); ghost = null; }
       list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
-      chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
+      if (hasChips) chipRow.querySelectorAll('.chip').forEach(el => el.classList.remove('drop-over'));
     }
 
     function onCancel() {
@@ -1694,34 +1695,45 @@
     function onUp() {
       detach();
 
-      const chip = chipRow.querySelector('.chip.drop-over');
+      const chip = hasChips ? chipRow.querySelector('.chip.drop-over') : null;
       const target = list.querySelector('.item.drag-over');
+      const targetId = target ? target.dataset.id : null;
+      const sublistId = chip ? (chip.dataset.sublist || null) : undefined;
       cleanupArtifacts();
 
-      // dropped on a sublist chip -> move item to that sublist (current view unchanged)
-      if (chip) {
-        const item = state.items.find(i => i.id === dragSourceId);
-        const toSublist = chip.dataset.sublist || null;
-        if (item && (item.sublist || null) !== toSublist) {
-          sendOp({ id: uid(), type: 'set-item-sublist', itemId: dragSourceId, sublistId: toSublist });
-        }
-        dragSourceId = null;
-        return;
-      }
-
-      if (target && target.dataset.id !== dragSourceId) {
-        const ids = state.items.map(i => i.id);
-        const fromIdx = ids.indexOf(dragSourceId);
-        let toIdx = ids.indexOf(target.dataset.id);
-        if (fromIdx !== -1 && toIdx !== -1) {
-          const [moved] = ids.splice(fromIdx, 1);
-          if (fromIdx < toIdx) toIdx -= 1;
-          ids.splice(toIdx, 0, moved);
-          sendOp({ id: uid(), type: 'reorder', order: ids });
-        }
-      }
+      onDrop({ sourceId: dragSourceId, targetId, sublistId });
       dragSourceId = null;
     }
+  }
+
+  function initDragDrop() {
+    setupListDragDrop({
+      list: document.getElementById('item-list'),
+      chipRow: document.getElementById('chip-row'),
+      onDrop({ sourceId, targetId, sublistId }) {
+        // dropped on a sublist chip -> move item to that sublist (current view unchanged)
+        if (sublistId !== undefined && sourceId) {
+          const item = state.items.find(i => i.id === sourceId);
+          const toSublist = sublistId;
+          if (item && (item.sublist || null) !== toSublist) {
+            sendOp({ id: uid(), type: 'set-item-sublist', itemId: sourceId, sublistId: toSublist });
+          }
+          return;
+        }
+
+        if (targetId && targetId !== sourceId) {
+          const ids = state.items.map(i => i.id);
+          const fromIdx = ids.indexOf(sourceId);
+          let toIdx = ids.indexOf(targetId);
+          if (fromIdx !== -1 && toIdx !== -1) {
+            const [moved] = ids.splice(fromIdx, 1);
+            if (fromIdx < toIdx) toIdx -= 1;
+            ids.splice(toIdx, 0, moved);
+            sendOp({ id: uid(), type: 'reorder', order: ids });
+          }
+        }
+      }
+    });
   }
 
   // ──────────────────────────────────────────────
@@ -2200,82 +2212,21 @@
   }
 
   function initSublistDnD() {
-    const list = document.getElementById('managed-sublist-list');
-    let ghost = null, offsetY = 0, dragSourceId = null;
-
-    list.querySelectorAll('.drag-handle').forEach(handle => {
-      handle.addEventListener('pointerdown', startDrag);
-    });
-
-    function startDrag(e) {
-      e.preventDefault();
-      const row = e.currentTarget.closest('.item');
-      if (!row) return;
-      dragSourceId = row.dataset.id;
-      const rect = row.getBoundingClientRect();
-      offsetY = e.clientY - rect.top;
-
-      ghost = row.cloneNode(true);
-      ghost.classList.add('ghost');
-      ghost.style.width = rect.width + 'px';
-      ghost.style.top = (e.clientY - offsetY) + 'px';
-      ghost.style.left = rect.left + 'px';
-      document.body.appendChild(ghost);
-      row.classList.add('dragging');
-
-      document.addEventListener('pointermove', onMove);
-      document.addEventListener('pointerup', onUp);
-      document.addEventListener('pointercancel', onCancel);
-      e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId);
-    }
-
-    function onMove(e) {
-      if (!ghost) return;
-      ghost.style.top = (e.clientY - offsetY) + 'px';
-
-      let target = null;
-      for (const el of list.querySelectorAll('.item:not(.dragging)')) {
-        const r = el.getBoundingClientRect();
-        if (e.clientY >= r.top && e.clientY <= r.bottom) { target = el; break; }
-      }
-      list.querySelectorAll('.item').forEach(el => el.classList.remove('drag-over'));
-      if (target) target.classList.add('drag-over');
-    }
-
-    function detach() {
-      document.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerup', onUp);
-      document.removeEventListener('pointercancel', onCancel);
-    }
-
-    function cleanupArtifacts() {
-      if (ghost) { ghost.remove(); ghost = null; }
-      list.querySelectorAll('.item').forEach(el => el.classList.remove('dragging', 'drag-over'));
-    }
-
-    function onCancel() {
-      detach();
-      cleanupArtifacts();
-      dragSourceId = null;
-    }
-
-    function onUp() {
-      detach();
-
-      const target = list.querySelector('.item.drag-over');
-      cleanupArtifacts();
-
-      if (target && target.dataset.id !== dragSourceId) {
-        const fromIdx = manageDraft.findIndex(x => x.id === dragSourceId);
-        const toIdx = manageDraft.findIndex(x => x.id === target.dataset.id);
-        if (fromIdx !== -1 && toIdx !== -1) {
-          const [moved] = manageDraft.splice(fromIdx, 1);
-          manageDraft.splice(toIdx, 0, moved);
-          renderManageList();
+    setupListDragDrop({
+      list: document.getElementById('managed-sublist-list'),
+      onDrop({ sourceId, targetId }) {
+        if (targetId && targetId !== sourceId) {
+          const fromIdx = manageDraft.findIndex(x => x.id === sourceId);
+          let toIdx = manageDraft.findIndex(x => x.id === targetId);
+          if (fromIdx !== -1 && toIdx !== -1) {
+            const [moved] = manageDraft.splice(fromIdx, 1);
+            if (fromIdx < toIdx) toIdx -= 1;
+            manageDraft.splice(toIdx, 0, moved);
+            renderManageList();
+          }
         }
       }
-      dragSourceId = null;
-    }
+    });
   }
 
   manageModal.addEventListener('click', e => { if (e.target === manageModal) cancelManageSublists(); });
