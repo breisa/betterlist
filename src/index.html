@@ -95,6 +95,10 @@
       outline: none;
       transition: border-color var(--transition), background var(--transition);
     }
+    .header-title:hover {
+      background: var(--surface2);
+      border-color: var(--border);
+    }
     .header-title:focus {
       background: var(--surface2);
       border-color: var(--border);
@@ -756,7 +760,7 @@
 <div id="loading"><div class="spinner"></div></div>
 
 <header>
-  <input type="text" class="header-title" id="list-name-input" value="🛒 Shopping List" maxlength="50">
+  <input type="text" class="header-title" id="list-name-input" value="BetterList" maxlength="50">
   <button class="header-btn" id="sort-toggle-btn" title="Move checked to bottom">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
@@ -956,12 +960,14 @@
   let lang = detectLang();
   function t(key) { return LANGS[lang][key]; }
 
+  const LIST_EMOJIS = ['👋','👉','🤌','💭','💥','🚀','👀','🎈','🎯','🗒️'];
+
   const state = {
     items: [],
     sublists: [],
     sortChecked: false,
     showCreators: false,
-    listName: t('defaultListName')
+    listName: defaultListName()
   };
   let searchQuery = '';
   let editing = null;
@@ -973,6 +979,16 @@
   // ──────────────────────────────────────────────
   //  Helpers
   // ──────────────────────────────────────────────
+  function defaultListName() {
+    let name = null;
+    try { name = localStorage.getItem('betterlist.defaultName'); } catch (e) {}
+    if (!name) {
+      name = LIST_EMOJIS[Math.floor(Math.random() * LIST_EMOJIS.length)] + ' BetterList';
+      try { localStorage.setItem('betterlist.defaultName', name); } catch (e) {}
+    }
+    return name;
+  }
+
   function uid() {
     return `${selfAddr}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   }
@@ -1178,7 +1194,7 @@
       case 'clear-sublists': state.sublists = []; currentSublist = null; break;
       case 'sort-toggle':   state.sortChecked = op.value; break;
       case 'setting':       if (op.key in state) state[op.key] = op.value; break;
-      case 'rename':        state.listName = op.name; break;
+      case 'rename':        if (typeof op.name === 'string' && op.name.trim()) state.listName = op.name.trim(); break;
     }
   }
 
@@ -1188,7 +1204,7 @@
 
   function opInfoMsg(op) {
     const selfName = (window.webxdc && window.webxdc.selfName) || 'User';
-    const listName = state.listName || 'BetterList';
+    const listName = state.listName;
     const L = LANGS[lang];
     switch (op.type) {
       case 'add':           return L.info_add(selfName, listName);
@@ -1213,7 +1229,7 @@
   function batchInfoMsg(ops) {
     if (ops.length === 1) return opInfoMsg(ops[0]);
     const selfName = (window.webxdc && window.webxdc.selfName) || 'User';
-    const listName = state.listName || 'BetterList';
+    const listName = state.listName;
     return LANGS[lang].info_batch(selfName, listName);
   }
 
@@ -1237,10 +1253,10 @@
   let retryTimer = null;
 
   function sendChunk(chunk) {
-    const listName = state.listName || 'BetterList';
+    const listName = state.listName;
     Promise.resolve(window.webxdc.sendUpdate({
       payload: { v: 2, ops: chunk },
-      document: listName,
+      ...(listName ? { document: listName } : {}),
       summary: LANGS[lang].summaryItems(state.items.filter(i => !i.checked).length),
       info: batchInfoMsg(chunk)
     }, "")).catch(err => {
@@ -1361,6 +1377,24 @@
   // ──────────────────────────────────────────────
   //  Webxdc listener
   // ──────────────────────────────────────────────
+  // On a brand-new list (no ops in history yet), publish the default title once
+  // as a silent update (no `info`) so all participants share the same name.
+  let titleInitSent = false;
+  function maybeInitTitle() {
+    if (titleInitSent) return;
+    if (!window.webxdc) return;
+    if (seenOps.size > 0) return;
+    titleInitSent = true;
+    const initOp = { id: uid(), type: 'rename', name: state.listName };
+    applyOp(initOp);
+    render();
+    Promise.resolve(window.webxdc.sendUpdate({
+      payload: { v: 2, ops: [initOp] },
+      ...(state.listName ? { document: state.listName } : {}),
+      summary: LANGS[lang].summaryItems(state.items.filter(i => !i.checked).length)
+    }, "")).catch(err => console.error('sendUpdate failed:', err));
+  }
+
   function setupWebxdc() {
     if (!window.webxdc) { hideLoading(); return; }
 
@@ -1374,6 +1408,7 @@
           isReady = true;
           hideLoading();
           render();
+          maybeInitTitle();
         }
       } catch (e) {
         console.error('Update listener error:', e);
@@ -1385,7 +1420,7 @@
     }
 
     // Fallback: if no updates arrive (empty list), still mark ready and show UI
-    setTimeout(() => { if (!isReady) { isReady = true; hideLoading(); render(); } }, 800);
+    setTimeout(() => { if (!isReady) { isReady = true; hideLoading(); render(); maybeInitTitle(); } }, 800);
   }
 
   function hideLoading() {
@@ -1832,7 +1867,11 @@
   });
 
   document.getElementById('list-name-input').addEventListener('change', (e) => {
-    const newName = e.target.value.trim() || t('defaultListName');
+    const newName = e.target.value.trim();
+    if (!newName) {
+      e.target.value = state.listName;
+      return;
+    }
     e.target.value = newName;
     sendOp({ id: uid(), type: 'rename', name: newName });
   });
@@ -1945,7 +1984,7 @@
         }
         if (!confirm(t('importConfirm'))) return;
         const snapshot = {
-          listName: typeof data.listName === 'string' && data.listName.trim() ? data.listName.trim() : t('defaultListName'),
+          listName: typeof data.listName === 'string' && data.listName.trim() ? data.listName.trim() : state.listName,
           sortChecked: data.sortChecked === true,
           showCreators: data.showCreators === true,
           sublists: [],

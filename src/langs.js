@@ -4,7 +4,6 @@
 const LANGS = {
   en: {
     nativeName: 'English',
-    defaultListName: '🛒 Shopping List',
     addPlaceholder: 'Add an item…',
     addBtn: 'Add',
     sortTitle: 'Move checked to bottom',
@@ -59,7 +58,6 @@ const LANGS = {
   },
   de: {
     nativeName: 'Deutsch',
-    defaultListName: '🛒 Einkaufsliste',
     addPlaceholder: 'Element hinzufügen…',
     addBtn: 'Hinzufügen',
     sortTitle: 'Erledigte nach unten sortieren',
@@ -114,7 +112,6 @@ const LANGS = {
   },
   zh: {
     nativeName: '中文',
-    defaultListName: '🛒 购物清单',
     addPlaceholder: '添加项目…',
     addBtn: '添加',
     sortTitle: '将已勾选项移至底部',
@@ -169,7 +166,6 @@ const LANGS = {
   },
   hi: {
     nativeName: 'हिन्दी',
-    defaultListName: '🛒 खरीदारी सूची',
     addPlaceholder: 'आइटम जोड़ें…',
     addBtn: 'जोड़ें',
     sortTitle: 'चेक किए गए आइटम नीचे ले जाएं',
@@ -224,7 +220,6 @@ const LANGS = {
   },
   es: {
     nativeName: 'Español',
-    defaultListName: '🛒 Lista de compras',
     addPlaceholder: 'Añadir un elemento…',
     addBtn: 'Añadir',
     sortTitle: 'Mover marcados al final',
@@ -279,7 +274,6 @@ const LANGS = {
   },
   pt: {
     nativeName: 'Português',
-    defaultListName: '🛒 Lista de compras',
     addPlaceholder: 'Adicionar um item…',
     addBtn: 'Adicionar',
     sortTitle: 'Mover verificados para o final',
@@ -334,7 +328,6 @@ const LANGS = {
   },
   fr: {
     nativeName: 'Français',
-    defaultListName: '🛒 Liste de courses',
     addPlaceholder: 'Ajouter un article…',
     addBtn: 'Ajouter',
     sortTitle: 'Déplacer les cochés en bas',
@@ -389,7 +382,6 @@ const LANGS = {
   },
   it: {
     nativeName: 'Italiano',
-    defaultListName: '🛒 Lista della spesa',
     addPlaceholder: 'Aggiungi un elemento…',
     addBtn: 'Aggiungi',
     sortTitle: 'Sposta gli elementi spuntati in basso',
@@ -444,7 +436,6 @@ const LANGS = {
   },
   ru: {
     nativeName: 'Русский',
-    defaultListName: '🛒 Список покупок',
     addPlaceholder: 'Добавить элемент…',
     addBtn: 'Добавить',
     sortTitle: 'Переместить отмеченные вниз',
@@ -499,7 +490,6 @@ const LANGS = {
   },
   pl: {
     nativeName: 'Polski',
-    defaultListName: '🛒 Lista zakupów',
     addPlaceholder: 'Dodaj element…',
     addBtn: 'Dodaj',
     sortTitle: 'Przenieś odhaczone na dół',
@@ -554,7 +544,6 @@ const LANGS = {
   },
   nl: {
     nativeName: 'Nederlands',
-    defaultListName: '🛒 Boodschappenlijst',
     addPlaceholder: 'Voeg een item toe…',
     addBtn: 'Toevoegen',
     sortTitle: 'Verplaats aangevinkte items naar beneden',
