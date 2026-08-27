@@ -1382,9 +1382,15 @@
     return getDisplaySegments().reduce((acc, seg) => acc.concat(seg.items), []);
   }
 
-  function scrollToBottom() {
+  function scrollToItem(itemId) {
     const container = document.querySelector('.list-container');
-    requestAnimationFrame(() => { if (container) container.scrollTop = container.scrollHeight; });
+    requestAnimationFrame(() => {
+      if (!container) return;
+      const row = container.querySelector('.item[data-id="' + itemId + '"]');
+      if (!row) return;
+      const target = row.offsetTop - (container.clientHeight - row.offsetHeight);
+      container.scrollTop = Math.max(0, target);
+    });
   }
 
   // ──────────────────────────────────────────────
@@ -1865,7 +1871,7 @@
     sendOp({ id: uid(), type: 'add', item });
     input.value = '';
     input.focus();
-    scrollToBottom();
+    scrollToItem(item.id);
   }
 
   document.getElementById('sort-toggle-btn').addEventListener('click', () => {
