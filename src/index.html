@@ -35,6 +35,29 @@
       --transition: 0.15s ease;
     }
 
+    /* follow the system theme via the engine (works without any JS events,
+       exactly like the original pre-setting implementation); an explicit
+       Light choice opts out via the data-theme attribute */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #141517;
+        --surface: #1a1b1e;
+        --surface2: #25262b;
+        --border: #373a40;
+        --text: #e9ecef;
+        --text-muted: #868e96;
+        --text-checked: #5c6370;
+        --accent: #4dabf7;
+        --accent-hover: #74c0fc;
+        --danger: #ff6b6b;
+        --check-bg: #4dabf7;
+        --amount-color: #7a8089;
+        --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+        --shadow-drag: 0 8px 24px rgba(0,0,0,0.5);
+      }
+    }
+
     :root[data-theme="dark"] {
       color-scheme: dark;
       --bg: #141517;
@@ -764,14 +787,17 @@
       function themePref() {
         try { return localStorage.getItem('bl.theme'); } catch (e) { return null; }
       }
-      function effectiveTheme() {
-        const p = themePref();
-        if (p === 'light' || p === 'dark') return p;
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
-        return 'light';
-      }
       function applyTheme() {
-        document.documentElement.setAttribute('data-theme', effectiveTheme());
+        const p = themePref();
+        const el = document.documentElement;
+        if (p === 'light' || p === 'dark') {
+          // explicit override: force the chosen theme regardless of the system
+          el.setAttribute('data-theme', p);
+        } else {
+          // follow the system via the @media (prefers-color-scheme) CSS rule;
+          // the engine re-evaluates it on its own, no JS events needed
+          el.removeAttribute('data-theme');
+        }
       }
       window.applyTheme = applyTheme;
       window.setThemePreference = function(theme) {
@@ -779,15 +805,6 @@
         applyTheme();
       };
       applyTheme();
-      if (window.matchMedia) {
-        const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        if (mq.addEventListener) {
-          mq.addEventListener('change', function() {
-            const p = themePref();
-            if (p !== 'light' && p !== 'dark') applyTheme();
-          });
-        }
-      }
     })();
   </script>
   <script src="langs.js"></script>
